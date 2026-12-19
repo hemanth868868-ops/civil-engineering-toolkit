@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civil Engineering Toolkit</title>
+<style>
+:root {color-scheme:light;--ink:#142538;--muted:#41566c;--blue:#125f9d;--bg:#edf3f7;--line:#c8d4df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.5}header{background:#17334c;color:#fff;padding:32px max(20px,calc((100vw - 1040px)/2))}header h1{font-size:clamp(28px,5vw,43px);margin:0 0 8px;line-height:1.15}header p{font-size:17px;max-width:660px;margin:0}.wrap{max-width:1080px;padding:20px;margin:auto}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}button{font:inherit;font-weight:700;cursor:pointer;background:var(--blue);color:#fff;border:2px solid transparent;border-radius:9px;padding:11px 16px;min-height:44px}button:focus-visible,input:focus-visible{outline:3px solid #e09e18;outline-offset:2px}.tabs button{background:#fff;color:var(--ink);border-color:var(--line);font-size:15px}.tabs button[aria-pressed=true]{background:#17334c;color:#fff;border-color:#17334c}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px}.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:20px;display:flex;flex-direction:column;gap:13px}.card h2{margin:0;font-size:21px;line-height:1.25}.cat{font-size:13px;font-weight:700;color:var(--blue)}p{margin:0}.note{font-size:15px;color:var(--muted)}label{display:block;font-weight:650;margin:9px 0 5px}input{width:100%;font:inherit;font-size:18px;color:var(--ink);border:1px solid #8299ad;border-radius:8px;padding:10px;min-height:43px;background:#fff}.card form{display:flex;flex-direction:column;gap:6px}.controls{display:flex;gap:8px;margin-top:8px}.controls button:last-child{background:white;color:var(--ink);border:1px solid var(--line)}.out{border-radius:10px;background:#eef5fa;border:1px solid #c4d8e9;padding:13px;min-height:78px;overflow-wrap:anywhere;font-weight:650}.result{font-size:22px;display:block}.formula{font-size:15px;background:#f3f6f8;border-radius:8px;padding:10px;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);margin-top:24px;padding:18px 0;color:var(--muted);font-size:14px} [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Civil Engineering Toolkit</h1><p>Practice core civil engineering calculations with clear inputs, units, formulas and results.</p></header>
+<main class="wrap">
+<nav class="tabs" id="filters" aria-label="Filter calculators"></nav>
+<section class="grid" id="cards" aria-label="Calculators"></section>
+<footer><strong>Educational prototype v0.1.0.</strong> Results are for classroom calculations and revision only, not construction, structural design, road design or professional decisions. No data is sent to a server.</footer>
+</main>
+<script>
+"use strict";
+const fmt = n => Number.isFinite(n) ? new Intl.NumberFormat("en-US",{maximumSignificantDigits:7}).format(n) : "Out of range";
+const tools = [
+ {id:"soil",cat:"Soil mechanics",title:"Void ratio and porosity",desc:"Compute the relative volume of voids in a soil sample.",formula:"e = Vv / Vs; n = Vv / (Vv + Vs) × 100",
+ fields:[["vv","Volume of voids (cm³)",40,0],["vs","Volume of solids (cm³)",100,0,true]],
+ calc:({vv,vs})=> [["Void ratio (e)",vv/vs,""],["Porosity (n)",100*vv/(vv+vs),"%"]]},
+ {id:"dry",cat:"Soil mechanics",title:"Dry unit weight",desc:"Convert bulk unit weight to dry unit weight using water content.",formula:"γd = γ / (1 + w/100)",
+ fields:[["g","Bulk unit weight (kN/m³)",18,0,true],["w","Water content (%)",20,0]],
+ calc:({g,w})=> [["Dry unit weight",g/(1+w/100),"kN/m³"]]},
+ {id:"traffic",cat:"Transportation",title:"Traffic flow",desc:"Calculate flow from density and space-mean speed (consistent traffic conditions).",formula:"q = k × v",
+ fields:[["k","Density (vehicles/km)",30,0],["v","Space-mean speed (km/h)",50,0]],
+ calc:({k,v})=> [["Traffic flow",k*v,"vehicles/h"]]},
+ {id:"water",cat:"Environmental",title:"Rectangular tank volume",desc:"Find liquid volume from the internal dimensions of a rectangular tank.",formula:"V = L × B × H; 1 m³ = 1,000 L",
+ fields:[["l","Internal length (m)",4,0,true],["b","Internal width (m)",3,0,true],["h","Water depth (m)",2,0]],
+ calc:({l,b,h})=> [["Volume",l*b*h,"m³"],["Volume",1000*l*b*h,"L"]]},
+ {id:"dose",cat:"Environmental",title:"Chemical mass from concentration",desc:"Calculate dissolved chemical mass given a target mass concentration and water volume. This is not a treatment dose recommendation.",formula:"Mass (g) = concentration (mg/L) × volume (L) / 1000",
+ fields:[["c","Concentration (mg/L)",25,0],["v","Water volume (L)",1000,0]],
+ calc:({c,v})=> [["Calculated mass",c*v/1000,"g"]]},
+ {id:"speed",cat:"Unit conversions",title:"Speed and time",desc:"Convert a speed and calculate time to travel a specified distance at constant speed.",formula:"v (m/s) = v (km/h) / 3.6; t = distance / speed",
+ fields:[["v","Speed (km/h)",60,0,true],["d","Distance (km)",5,0]],
+ calc:({v,d})=> [["Speed",v/3.6,"m/s"],["Travel time",60*d/v,"min"]]}
+];
+const $ = id=>document.getElementById(id);
+function valid(value,field){return typeof value==="number"&&Number.isFinite(value)&&(field[4]?value>field[3]:value>=field[3]);}
+function evaluate(tool,values){for(const field of tool.fields){if(!valid(values[field[0]],field))throw Error(field[1]+" must be "+(field[4]?"greater than ":"at least ")+field[3]+".");}const result=tool.calc(values);if(result.some(x=>!Number.isFinite(x[1])))throw Error("Result exceeds the supported numeric range.");return result;}
+function add(parent,tag,text,cls){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;parent.append(el);return el;}
+function buildCard(t){
+ const c=add($("cards"),"article",undefined,"card");c.dataset.category=t.cat;
+ add(c,"span",t.cat,"cat");add(c,"h2",t.title);add(c,"p",t.desc,"note");add(c,"p",t.formula,"formula");
+ const form=add(c,"form");form.noValidate=true;
+ for(const f of t.fields){const id=t.id+"-"+f[0];const label=add(form,"label",f[1]);label.htmlFor=id;const input=add(form,"input");input.id=id;input.name=f[0];input.type="number";input.step="any";input.inputMode="decimal";input.min=String(f[3]);input.required=true;input.value=String(f[2]);input.defaultValue=input.value;}
+ const controls=add(form,"div",undefined,"controls");add(controls,"button","Calculate").type="submit";add(controls,"button","Reset").type="reset";
+ const out=add(c,"div","Enter values and select Calculate.","out");out.setAttribute("aria-live","polite");out.setAttribute("aria-atomic","true");
+ function calculate(){out.replaceChildren();const values=Object.fromEntries(t.fields.map(f=>[f[0],form.elements[f[0]].valueAsNumber]));try{for(const [name,value,unit] of evaluate(t,values)){add(out,"div",name);add(out,"span",fmt(value)+(unit?" "+unit:""),"result");}}catch(e){add(out,"div",e.message);}}
+ form.addEventListener("submit",e=>{e.preventDefault();calculate();});form.addEventListener("reset",()=>{out.textContent="Values reset. Select Calculate.";});calculate();
+}
+function build(){for(const category of ["All",...new Set(tools.map(t=>t.cat))]){const button=add($("filters"),"button",category);button.type="button";button.setAttribute("aria-pressed",String(category==="All"));button.addEventListener("click",()=>{for(const b of $("filters").children)b.setAttribute("aria-pressed",String(b===button));for(const card of $("cards").children)card.hidden=category!=="All"&&card.dataset.category!==category;});}tools.forEach(buildCard);}
+if(typeof document!=="undefined")build();
+</script>
+</body>
+</html>
